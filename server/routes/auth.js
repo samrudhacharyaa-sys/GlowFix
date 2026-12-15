@@ -9,8 +9,10 @@ import {
   validateAdminPasswordReset,
   validateAdminRegistration,
   validateLogin,
+  validateOwnerSetup,
   validateRegistration,
 } from '../utils/validate.js'
+import { ownerExists, setupOwner } from '../services/owner.js'
 import { requestAdminPasswordReset, resetAdminPassword } from '../services/password-resets.js'
 import { registerAdminWithInvite } from '../services/admin-accounts.js'
 import { generateSecret, otpauthUrl, verifyCode } from '../services/two-factor.js'
@@ -111,6 +113,40 @@ router.post('/admin/register', async (req, res) => {
   })
 
   res.status(201).json({ token: signToken(user), user: publicUser(user) })
+})
+
+/* -------------------------------------------------------------------------
+ * First-time Owner (Super Admin) setup. Public only while no Owner exists;
+ * after the first Owner is created the status route reports false and the
+ * setup route refuses every request. The password is chosen by the user and
+ * stored only as a bcrypt hash. No default credentials exist.
+ * ---------------------------------------------------------------------- */
+router.get('/owner/setup-status', async (req, res) => {
+  res.json({ setupRequired: !(await ownerExists()) })
+})
+
+router.post('/owner/setup', async (req, res) => {
+  if (await ownerExists()) {
+    throw forbidden('Owner setup is closed because an Owner account already exists. Sign in at /admin/login instead.')
+  }
+
+  const { values, errors } = validateOwnerSetup(req.body)
+  if (Object.keys(errors).length) {
+    throw new HttpError(400, 'Please fix the highlighted fields.', errors)
+  }
+
+  const owner = await setupOwner(values)
+  console.log(`[owner] First-time Owner account created: ${owner.email}`)
+  await recordAudit({
+    actor: owner,
+    action: 'owner.setup',
+    targetType: 'user',
+    targetId: owner.id,
+    targetLabel: owner.email,
+    details: 'First-time Owner account created through the setup page.',
+  })
+
+  res.status(201).json({ token: signToken(owner), user: publicUser(owner) })
 })
 
 router.post('/login', async (req, res) => {

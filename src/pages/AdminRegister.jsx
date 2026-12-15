@@ -179,6 +179,9 @@ export default function AdminRegister() {
       <p className="auth-switch">
         {t('auth.haveAccount')} <Link to="/admin/login">{t('auth.signInLink')}</Link>
       </p>
+      <p className="auth-switch">
+        {t('auth.ownerSetupHint')} <Link to="/admin/setup">{t('auth.ownerSetupLink')}</Link>
+      </p>
     </AuthLayout>
   )
 }

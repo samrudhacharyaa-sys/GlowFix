@@ -89,6 +89,28 @@ export function validateAdminRegistration(input = {}) {
   return { errors, values: { name, email, password, inviteCode } }
 }
 
+/** First-time Owner (Super Admin) setup from the setup page. */
+export function validateOwnerSetup(input = {}) {
+  const errors = {}
+  const name = text(input.name)
+  const email = text(input.email).toLowerCase()
+  const password = typeof input.password === 'string' ? input.password : ''
+  const confirmPassword = typeof input.confirmPassword === 'string' ? input.confirmPassword : ''
+
+  if (name.length < 2) errors.name = 'Enter your full name.'
+  else if (name.length > 60) errors.name = 'Name must be 60 characters or fewer.'
+
+  if (!isEmail(email)) errors.email = 'Enter a valid email address.'
+
+  if (passwordRequirements(password).length) {
+    errors.password = `Use at least ${ADMIN_PASSWORD_MIN} characters with upper and lower case, a number and a symbol.`
+  }
+
+  if (confirmPassword !== password) errors.confirmPassword = 'Passwords do not match.'
+
+  return { errors, values: { name, email, password } }
+}
+
 /** A new password submitted with a single-use reset link. */
 export function validateAdminPasswordReset(input = {}) {
   const errors = {}

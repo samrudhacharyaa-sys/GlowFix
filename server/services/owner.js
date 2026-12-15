@@ -14,8 +14,65 @@ import bcrypt from 'bcryptjs'
 import { config } from '../config.js'
 import { createUser, findUserByEmail, listByRole } from '../repositories/users.js'
 import { generateStrongPassword } from '../utils/password.js'
+import { conflict, forbidden } from '../utils/http.js'
 
 let bootstrapping = null
+
+// Web first-time Owner setup runs through one in-process lock so two
+// simultaneous requests can never both see "no owner" and create two owners.
+let setupQueue = Promise.resolve()
+function withSetupLock(task) {
+  const run = setupQueue.then(task, task)
+  setupQueue = run.catch(() => {})
+  return run
+}
+
+export async function ownerExists() {
+  const owners = await listByRole('owner')
+  return owners.length > 0
+}
+
+/**
+ * Creates the single Owner from the first-time setup page. Refuses when an
+ * owner already exists, so public setup is permanently closed after the first
+ * Owner is created.
+ */
+export async function setupOwner({ name, email, password }) {
+  return withSetupLock(async () => {
+    const owners = await listByRole('owner')
+    if (owners.length > 0) {
+      throw forbidden(
+        'Owner setup is closed because an Owner account already exists. Sign in at /admin/login instead.',
+      )
+    }
+
+    const normalizedEmail = String(email || '').trim().toLowerCase()
+    const existing = await findUserByEmail(normalizedEmail)
+    if (existing) {
+      throw conflict('An account with this email already exists. Use a different email address.', {
+        email: 'This email is already registered. Use another email or sign in instead.',
+      })
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12)
+    const owner = await createUser({
+      name: String(name || '').trim(),
+      email: normalizedEmail,
+      phone: '',
+      address: '',
+      passwordHash,
+      role: 'owner',
+      status: 'active',
+    })
+
+    const after = await listByRole('owner')
+    if (after.length > 1) {
+      console.error('[owner] More than one owner was detected after setup. Review the database.')
+    }
+
+    return owner
+  })
+}
 
 async function writeCredentialsFile({ email, password }) {
   await fsp.mkdir(path.dirname(config.ownerCredentialsFile), { recursive: true })
@@ -50,6 +107,15 @@ export async function ensureOwner() {
         )
       }
       return { created: false, email: owners[0].email }
+    }
+
+    // Automatic boot creation only runs when OWNER_EMAIL and OWNER_PASSWORD
+    // are both set in the environment. Otherwise the first Owner is created
+    // once from the web setup page (/admin/setup), and no default account or
+    // hardcoded password is ever created in production.
+    if (!process.env.OWNER_EMAIL || !process.env.OWNER_PASSWORD) {
+      console.log('[owner] No Owner account yet. Complete first-time setup at /admin/setup.')
+      return { created: false, email: null, setupRequired: true }
     }
 
     const email = config.owner.email

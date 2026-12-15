@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, ShieldCheck } from 'lucide-react'
 import AuthLayout from '../components/AuthLayout.jsx'
 import Field from '../components/Field.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -115,6 +115,24 @@ export default function Login() {
       <p className="auth-switch">
         {t('auth.noAccount')} <Link to="/register">{t('auth.createAccount')}</Link>
       </p>
+
+      <div className="admin-access">
+        <strong>
+          <ShieldCheck size={14} aria-hidden="true" />
+          {t('auth.adminAccessTitle')}
+        </strong>
+        <div className="admin-access-links">
+          <Link to="/admin/login" className="btn btn-outline btn-sm">
+            {t('auth.adminPortal')}
+          </Link>
+          <Link to="/admin/register" className="btn btn-outline btn-sm">
+            {t('auth.adminRegisterLink')}
+          </Link>
+        </div>
+        <span className="admin-access-note">
+          {t('auth.ownerSetupHint')} <Link to="/admin/setup">{t('auth.ownerSetupLink')}</Link>
+        </span>
+      </div>
 
       <div className="demo-hint">
         <strong>{t('auth.demoHint')}</strong>

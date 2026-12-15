@@ -24,9 +24,9 @@ services:
       - key: TRUST_PROXY_HOPS
         value: "1"
       - key: CLIENT_ORIGIN
-        value: https://glow-fix.vercel.app,https://glowfix.com,https://www.glowfix.com
+        value: https://glowfix-new.vercel.app,https://glow-fix.vercel.app,https://glowfix.com,https://www.glowfix.com
       - key: PUBLIC_APP_URL
-        value: https://glow-fix.vercel.app
+        value: https://glowfix-new.vercel.app
       - key: UPLOAD_DIR
         value: /var/data/uploads
       - key: VISION_ENABLED

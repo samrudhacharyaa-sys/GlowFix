@@ -12,6 +12,7 @@ import Login from './pages/Login.jsx'
 import Register from './pages/Register.jsx'
 import AdminLogin from './pages/AdminLogin.jsx'
 import AdminRegister from './pages/AdminRegister.jsx'
+import OwnerSetup from './pages/OwnerSetup.jsx'
 import AdminForgotPassword from './pages/AdminForgotPassword.jsx'
 import AdminResetPassword from './pages/AdminResetPassword.jsx'
 import CitizenDashboard from './pages/CitizenDashboard.jsx'
@@ -58,6 +59,7 @@ export default function App() {
               {/* Private staff entrance */}
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/admin/register" element={<AdminRegister />} />
+              <Route path="/admin/setup" element={<OwnerSetup />} />
               <Route path="/admin/forgot-password" element={<AdminForgotPassword />} />
               <Route path="/admin/reset-password" element={<AdminResetPassword />} />
 

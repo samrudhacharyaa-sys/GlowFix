@@ -59,10 +59,14 @@ backend and there is no public route that can create, list or promote an Owner.
 
 - On boot, `ensureOwner()` looks for an account with `role: "owner"`. The first time it
   runs it creates one:
-  - set `OWNER_EMAIL` and `OWNER_PASSWORD` to choose the credentials, or
-  - let it generate a 20-character random password, written once to
-    `server/data/owner-credentials.txt` (mode `600`, gitignored). The password is never
-    printed to the console or returned by the API.
+  - set `OWNER_EMAIL` and `OWNER_PASSWORD` to create it automatically on boot, or
+  - open `/admin/setup` in the browser while no Owner exists and enter the Owner's
+    name, email and a strong password. The Owner is stored with role `owner` and a
+    bcrypt password hash. After the first Owner exists, this page and
+    `POST /api/auth/owner/setup` refuse every request permanently.
+  - no default Owner account or hardcoded password is created on boot when those
+    environment variables are not set. The old CLI random-password file flow was
+    replaced by the web setup page.
 - Run it deliberately at any time with `bun run owner:setup` (same behaviour, and it can
   reset the Owner password: `bun run owner:setup -- --password "…"`).
 - A second Owner can never be created: boot and the CLI both refuse when one exists, user
@@ -278,8 +282,8 @@ Docker is the recommended path; a plain Node process works too.
 
 ### Production deployment (Vercel + Render)
 
-The live site uses two services: Vercel serves the Vite frontend from `dist/`, and
-Render runs the Express API from `server/`.
+The live site (`https://glowfix-new.vercel.app`) uses two services: Vercel serves the Vite
+frontend from `dist/`, and Render runs the Express API from `server/`.
 
 **Vercel project (frontend)**
 
@@ -291,7 +295,7 @@ Render runs the Express API from `server/`.
 | Variable | Value |
 | --- | --- |
 | `VITE_API_URL` | `https://glowfix-api.onrender.com` |
-| `VITE_PUBLIC_APP_URL` | `https://glow-fix.vercel.app` |
+| `VITE_PUBLIC_APP_URL` | `https://glowfix-new.vercel.app` |
 
 Redeploy `main` after you change the variables. The frontend build embeds these values,
 so you must redeploy when they change. `VITE_API_URL` is the API origin only (no `/api`);
@@ -316,8 +320,8 @@ Environment variables:
 | `NODE_ENV` | `production` |
 | `HOST` | `0.0.0.0` |
 | `TRUST_PROXY_HOPS` | `1` |
-| `CLIENT_ORIGIN` | `https://glow-fix.vercel.app,https://glowfix.com,https://www.glowfix.com` |
-| `PUBLIC_APP_URL` | `https://glow-fix.vercel.app` |
+| `CLIENT_ORIGIN` | `https://glowfix-new.vercel.app,https://glow-fix.vercel.app,https://glowfix.com,https://www.glowfix.com` |
+| `PUBLIC_APP_URL` | `https://glowfix-new.vercel.app` |
 | `UPLOAD_DIR` | `/var/data/uploads` |
 | `VISION_ENABLED` | `true` |
 | `VISION_CACHE_DIR` | `/var/data/models` |
@@ -335,7 +339,28 @@ return total counts. The old service returns `"status":"online"` and a 404 on
 `/api/public/stats`; if you still see that, Render is running the old backend.
 
 Generated QR codes use `PUBLIC_APP_URL` on the server and `VITE_PUBLIC_APP_URL` on the
-frontend. Set both to `https://glow-fix.vercel.app` so new QR codes open the live site.
+frontend. Set both to `https://glowfix-new.vercel.app` so new QR codes open the live site.
+
+Render must run the current `server/` code. If `POST /api/auth/admin/login` or
+`GET /api/public/stats` returns 404, Render still serves the old backend. In that case,
+confirm the Render service is linked to this repo's `main` branch and click **Manual
+Deploy** (or push a new commit). After the deploy, check these routes:
+
+- `GET https://glowfix-api.onrender.com/api/health` → `{"status":"ok","service":"glowfix-api"}`
+- `GET https://glowfix-api.onrender.com/api/auth/owner/setup-status` → `{"setupRequired":true}` or `false`
+
+Then open these pages on the live site:
+
+- First-time Owner setup: `https://glowfix-new.vercel.app/admin/setup`
+- Admin login: `https://glowfix-new.vercel.app/admin/login`
+- Admin registration (invite code): `https://glowfix-new.vercel.app/admin/register`
+
+To create the Owner: deploy the current code, open `/admin/setup`, enter your name, email
+and a strong password (12+ characters with upper/lower case, a number and a symbol). You
+are signed in and sent to `/owner`. From `/owner` (also linked from Control room settings
+as **Open Owner console**) generate a one-time invite code, then give it to each new
+administrator to register at `/admin/register`. The Owner holds one of the 10 seats, so at
+most 9 further active administrators can be added.
 
 ### Docker (recommended)
 

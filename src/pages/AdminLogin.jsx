@@ -89,7 +89,8 @@ export default function AdminLogin() {
         </span>
         <h2>Administrator access</h2>
         <p className="access-sub">
-          Use your municipal account. Administrators cannot be created from this page.
+          Use your municipal account. New administrators need a one-time invite code from the
+          Owner.
         </p>
 
         {message && (
@@ -155,6 +156,9 @@ export default function AdminLogin() {
         </p>
         <p className="auth-switch">
           New administrator? <Link to="/admin/register">Register with an invite code</Link>
+        </p>
+        <p className="auth-switch">
+          First-time setup? <Link to="/admin/setup">Create the Owner account</Link>
         </p>
         <p className="auth-switch">
           A citizen? <Link to="/login">Sign in to the public website</Link>

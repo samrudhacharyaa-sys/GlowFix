@@ -56,6 +56,17 @@ export function AuthProvider({ children }) {
     [applySession],
   )
 
+  const ownerSetupStatus = useCallback(
+    async () => api('/auth/owner/setup-status'),
+    [],
+  )
+
+  const setupOwner = useCallback(
+    async (payload) =>
+      applySession(await api('/auth/owner/setup', { method: 'POST', body: payload })),
+    [applySession],
+  )
+
   const logout = useCallback(() => {
     setToken(null)
     setUser(null)
@@ -72,8 +83,32 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, booting, login, adminLogin, register, adminRegister, logout, updateUser, refreshUser }),
-    [user, booting, login, adminLogin, register, adminRegister, logout, updateUser, refreshUser],
+    () => ({
+      user,
+      booting,
+      login,
+      adminLogin,
+      register,
+      adminRegister,
+      ownerSetupStatus,
+      setupOwner,
+      logout,
+      updateUser,
+      refreshUser,
+    }),
+    [
+      user,
+      booting,
+      login,
+      adminLogin,
+      register,
+      adminRegister,
+      ownerSetupStatus,
+      setupOwner,
+      logout,
+      updateUser,
+      refreshUser,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -6,7 +6,7 @@
  * Set VITE_PUBLIC_APP_URL in the Vercel project for any other domain; otherwise
  * the production Vercel address is used, even during local development.
  */
-const PRODUCTION_URL = 'https://glow-fix.vercel.app'
+const PRODUCTION_URL = 'https://glowfix-new.vercel.app'
 
 const env = (import.meta && import.meta.env) || {}
 

@@ -26,15 +26,16 @@ export function createApp() {
 
   const allowedOrigins = new Set([
     ...config.clientOrigins,
+    'https://glowfix-new.vercel.app',
     'https://glow-fix.vercel.app',
     'https://glowfix.com',
     'https://www.glowfix.com',
     'http://localhost:5173',
     'http://127.0.0.1:5173',
   ])
-  // Preview deployments of the same Vercel project, e.g.
-  // https://glow-fix-abc123-samrudhacharyaa-sys.vercel.app
-  const previewOrigin = /^https:\/\/glow-fix(?:-[a-z0-9-]+)?\.vercel\.app$/i
+  // Deployments and previews of the GlowFix Vercel projects, e.g.
+  // https://glowfix-new.vercel.app and https://glowfix-new-abc123-samrudhacharyaa-sys.vercel.app
+  const previewOrigin = /^https:\/\/(?:glow-fix|glowfix-new)(?:-[a-z0-9-]+)?\.vercel\.app$/i
 
   app.use(
     cors({

@@ -24,7 +24,7 @@ export const config = {
   clientOrigins,
   // Absolute public address used in emails and printed QR codes. CLIENT_ORIGIN is
   // the CORS allowlist, so a list there never leaks into a link.
-  publicAppUrl: (process.env.PUBLIC_APP_URL || clientOrigins[0] || 'https://glow-fix.vercel.app').replace(
+  publicAppUrl: (process.env.PUBLIC_APP_URL || clientOrigins[0] || 'https://glowfix-new.vercel.app').replace(
     /\/+$/,
     '',
   ),

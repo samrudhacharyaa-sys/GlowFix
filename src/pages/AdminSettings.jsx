@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { KeyRound, Lock, Palette, ShieldCheck, ShieldOff, User } from 'lucide-react'
+import { Link } from 'react-router'
+import { ArrowRight, KeyRound, Lock, Palette, ShieldCheck, ShieldOff, User, Users } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { usePrefs } from '../context/PrefsContext.jsx'
@@ -135,6 +136,22 @@ export default function AdminSettings() {
         title="Settings"
         subtitle="Your staff profile, appearance, password and two-factor authentication."
       />
+
+      {user?.role === 'owner' && (
+        <div className="adm-callout" style={{ marginBottom: 18 }}>
+          <Users size={17} aria-hidden="true" />
+          <div>
+            <strong>Manage administrators</strong>
+            <span>
+              Generate one-time invitation codes, deactivate admins and enforce the 10-seat limit.
+            </span>
+          </div>
+          <Link to="/owner" className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }}>
+            Open Owner console
+            <ArrowRight size={14} />
+          </Link>
+        </div>
+      )}
 
       {twoFactor.enabled && (
         <div className="adm-callout" style={{ marginBottom: 18 }}>

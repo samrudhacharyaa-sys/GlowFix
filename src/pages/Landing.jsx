@@ -411,6 +411,12 @@ export default function Landing() {
             <Link to="/install">Install app</Link>
           </div>
           <div className="footer-col">
+            <strong>{t('landing.forAdmins')}</strong>
+            <Link to="/admin/login">{t('auth.adminPortal')}</Link>
+            <Link to="/admin/register">{t('auth.adminRegisterLink')}</Link>
+            <Link to="/admin/setup">{t('auth.ownerSetupLink')}</Link>
+          </div>
+          <div className="footer-col">
             <strong>{t('app.name')}</strong>
             <span className="footer-fact">
               <Users size={13} aria-hidden="true" />
