@@ -14,8 +14,16 @@ const clientOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
   .map((value) => value.trim())
   .filter(Boolean)
 
+/* Render must reach the server on every interface (0.0.0.0). In production a
+   loopback HOST (127.0.0.1, localhost, ::1) is ignored so the port scan never
+   fails with "No open ports detected on 0.0.0.0". */
+const configuredHost = (process.env.HOST || '').trim()
+const isLoopbackHost = /^(localhost|127\.0\.0\.1|::1)$/i.test(configuredHost)
+const isProduction = process.env.NODE_ENV === 'production'
+const host = configuredHost && !(isProduction && isLoopbackHost) ? configuredHost : '0.0.0.0'
+
 export const config = {
-  host: process.env.HOST || '127.0.0.1',
+  host,
   port: Number(process.env.PORT) > 0 ? Number(process.env.PORT) : 5050,
   jwtSecret: process.env.JWT_SECRET || 'glowfix-local-development-secret',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
