@@ -276,6 +276,67 @@ All routes are under `/api`. Send `Authorization: Bearer <token>` for protected 
 GlowFix needs a Node.js host because the API is Express (not a Cloudflare Worker).
 Docker is the recommended path; a plain Node process works too.
 
+### Production deployment (Vercel + Render)
+
+The live site uses two services: Vercel serves the Vite frontend from `dist/`, and
+Render runs the Express API from `server/`.
+
+**Vercel project (frontend)**
+
+- **Root Directory:** repo root (empty / `./`). Do not set it to `frontend/`; that folder no longer exists.
+- **Framework Preset:** Vite. **Build Command:** `npm run build`. **Output Directory:** `dist`.
+  These also come from `vercel.json`.
+- **Environment variables** (Production, and Preview if you use previews):
+
+| Variable | Value |
+| --- | --- |
+| `VITE_API_URL` | `https://glowfix-api.onrender.com` |
+| `VITE_PUBLIC_APP_URL` | `https://glow-fix.vercel.app` |
+
+Redeploy `main` after you change the variables. The frontend build embeds these values,
+so you must redeploy when they change. `VITE_API_URL` is the API origin only (no `/api`);
+the code ignores `localhost` or IP values in a production build.
+
+**Render service (API)**
+
+Create the service from `render.yaml` (Render Blueprint), or set the fields to match:
+
+| Setting | Value |
+| --- | --- |
+| Service type / runtime | Web service, Node |
+| Build Command | `npm ci && npm run build` |
+| Start Command | `npm start` |
+| Health Check Path | `/api/health` |
+| Disk | `glowfix-persistent`, mount `/var/data`, 2 GB |
+
+Environment variables:
+
+| Variable | Value |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `HOST` | `0.0.0.0` |
+| `TRUST_PROXY_HOPS` | `1` |
+| `CLIENT_ORIGIN` | `https://glow-fix.vercel.app,https://glowfix.com,https://www.glowfix.com` |
+| `PUBLIC_APP_URL` | `https://glow-fix.vercel.app` |
+| `UPLOAD_DIR` | `/var/data/uploads` |
+| `VISION_ENABLED` | `true` |
+| `VISION_CACHE_DIR` | `/var/data/models` |
+| `SEED_DEMO` | `false` |
+| `SEED_DEMO_ADMIN` | `false` |
+| `MAX_ACTIVE_ADMINS` | `10` |
+| `JWT_SECRET` | long random value (secret) |
+| `MONGODB_URI` | your MongoDB connection string (secret) |
+| `OWNER_EMAIL` | your Owner login (secret) |
+| `OWNER_PASSWORD` | your Owner password (secret) |
+
+Check the update: `GET https://glowfix-api.onrender.com/api/health` must return
+`"service":"glowfix-api"`, and `GET https://glowfix-api.onrender.com/api/public/stats` must
+return total counts. The old service returns `"status":"online"` and a 404 on
+`/api/public/stats`; if you still see that, Render is running the old backend.
+
+Generated QR codes use `PUBLIC_APP_URL` on the server and `VITE_PUBLIC_APP_URL` on the
+frontend. Set both to `https://glow-fix.vercel.app` so new QR codes open the live site.
+
 ### Docker (recommended)
 
 The repo ships `Dockerfile`, `docker-compose.yml` and `.env.production.example`.
