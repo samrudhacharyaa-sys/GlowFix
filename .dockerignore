@@ -1,0 +1,23 @@
+node_modules
+dist
+.logs
+.freebuff
+.wrangler
+
+# Secrets and local environment (the examples are not needed in the image)
+.env
+.env.*
+
+# Runtime data belongs on volumes, never in the image
+server/data
+server/uploads
+server/models
+
+# Repository / tooling noise
+.git
+.gitignore
+bun.lock
+*.log
+Dockerfile
+.dockerignore
+docker-compose.yml

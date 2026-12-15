@@ -1,0 +1,35 @@
+# GlowFix — single-service production stack.
+#
+#   cp .env.production.example .env.production   # then fill in the real values
+#   docker compose up -d --build
+#   docker compose logs -f
+#
+# Express serves both the API and the built SPA on PORT (5050) from one process.
+# The healthcheck is inherited from the image, so it is defined once (Dockerfile).
+# The three named volumes keep citizen data, uploaded photos and the CLIP model
+# weights across redeploys — never point them at an ephemeral path. If you swap a
+# named volume for a bind mount, the host directory must be writable by uid 1000.
+
+services:
+  glowfix:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: glowfix:latest
+    container_name: glowfix
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    ports:
+      # Behind a reverse proxy/HTTPS terminator, prefer "127.0.0.1:5050:5050"
+      # so the app is only reachable through the proxy.
+      - "5050:5050"
+    volumes:
+      - glowfix-data:/app/server/data
+      - glowfix-uploads:/app/server/uploads
+      - glowfix-models:/app/server/models
+
+volumes:
+  glowfix-data:
+  glowfix-uploads:
+  glowfix-models:

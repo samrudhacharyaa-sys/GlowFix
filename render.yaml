@@ -1,0 +1,49 @@
+# Render blueprint for the GlowFix Express API (the Vercel project serves the
+# Vite frontend only). The service binds to 0.0.0.0 so Render can route to it,
+# keeps uploads and the CLIP vision cache on one persistent disk, and reads
+# every secret from the Render dashboard.
+services:
+  - type: web
+    name: glowfix-api
+    runtime: node
+    plan: standard
+    region: singapore
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: glowfix-persistent
+      mountPath: /var/data
+      sizeGB: 2
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: CLIENT_ORIGIN
+        value: https://glowfix.com,https://www.glowfix.com
+      - key: PUBLIC_APP_URL
+        value: https://glowfix.com
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: VISION_ENABLED
+        value: "true"
+      - key: VISION_CACHE_DIR
+        value: /var/data/models
+      - key: SEED_DEMO
+        value: "false"
+      - key: SEED_DEMO_ADMIN
+        value: "false"
+      - key: MAX_ACTIVE_ADMINS
+        value: "10"
+      - key: JWT_SECRET
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: OWNER_EMAIL
+        sync: false
+      - key: OWNER_PASSWORD
+        sync: false
