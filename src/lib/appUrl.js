@@ -4,14 +4,47 @@
  * browser origin (no localhost, preview URL or IP address).
  *
  * Set VITE_PUBLIC_APP_URL in the Vercel project for any other domain; otherwise
- * the production address is used, even during local development.
+ * the production Vercel address is used, even during local development.
  */
-const PRODUCTION_URL = 'https://glowfix.com'
+const PRODUCTION_URL = 'https://glow-fix.vercel.app'
 
 const env = (import.meta && import.meta.env) || {}
-const configured = String(env.VITE_PUBLIC_APP_URL || '').trim()
 
-export const PUBLIC_APP_URL = (configured || PRODUCTION_URL).replace(/\/+$/, '')
+function isLocalHost(host) {
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '::1' ||
+    host === '0.0.0.0' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    /^10\./.test(host) ||
+    /^192\.168\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+    /^169\.254\./.test(host)
+  )
+}
+
+/** Accepts only a clean http(s) public origin; rejects empty, local and IP values. */
+function normalizeBase(value) {
+  const text = String(value || '').trim()
+  if (!text) return ''
+  try {
+    const url = new URL(text)
+    if (!/^https?:$/.test(url.protocol)) return ''
+    if (url.username || url.password) return ''
+    if (isLocalHost(url.hostname.toLowerCase())) return ''
+    return `${url.origin}${url.pathname.replace(/\/+$/, '')}`
+  } catch {
+    return ''
+  }
+}
+
+export const PUBLIC_APP_URL = normalizeBase(env.VITE_PUBLIC_APP_URL) || PRODUCTION_URL
+
+export const APP_ORIGIN = new URL(PUBLIC_APP_URL).origin
+
+export const APP_HOST = new URL(PUBLIC_APP_URL).hostname.toLowerCase()
 
 export const publicUrl = (path = '') => {
   const suffix = String(path || '')

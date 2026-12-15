@@ -1,5 +1,5 @@
 /* GlowFix service worker — online-first with a small offline shell. */
-const VERSION = 'glowfix-v2'
+const VERSION = 'glowfix-v3'
 const SHELL_CACHE = `${VERSION}-shell`
 const ASSET_CACHE = `${VERSION}-assets`
 

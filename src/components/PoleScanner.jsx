@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import jsQR from 'jsqr'
-import { AlertTriangle, Camera, Keyboard, Loader2, ScanLine, X } from 'lucide-react'
-import { parsePoleCode } from '../lib/poleCode.js'
+import { AlertTriangle, Camera, ExternalLink, Keyboard, Loader2, ScanLine, X } from 'lucide-react'
+import { parseQrPayload } from '../lib/poleCode.js'
+import { PUBLIC_APP_URL } from '../lib/appUrl.js'
 
 /* Real QR detection with the device camera: every decoded frame is read by
-   jsQR, and the pole code is verified against the server before it fills the
-   complaint form. No fake preview and no static placeholder. */
+   jsQR. A valid GlowFix code stops the camera and shows the extracted link, so
+   the citizen can open it with the Open link button (or fill the form in place
+   with "Use this pole"). Invalid codes show a clear message and keep scanning. */
 const FRAME_INTERVAL_MS = 220
 const MAX_DECODE_WIDTH = 480
 
 function cameraErrorMessage(error) {
   if (typeof window !== 'undefined' && !window.isSecureContext) {
-    return 'The camera only works over HTTPS. Open https://glowfix.com, or type the pole number below.'
+    return `The camera only works over HTTPS. Open ${PUBLIC_APP_URL}, or type the pole number below.`
   }
   switch (error?.name) {
     case 'NotAllowedError':
@@ -27,6 +29,19 @@ function cameraErrorMessage(error) {
   }
 }
 
+function invalidMessage(parsed) {
+  switch (parsed?.reason) {
+    case 'other_site':
+      return 'This QR code opens a different website. It is not a GlowFix code.'
+    case 'bad_url':
+      return 'That QR code is not a valid link. Use the sticker on the pole, or type the pole number below.'
+    case 'too_long':
+      return 'That QR code is too long to be a GlowFix code. Try the sticker on the pole.'
+    default:
+      return 'That QR code is not a GlowFix code. Try the sticker on the pole, or type the pole number below.'
+  }
+}
+
 export default function PoleScanner({ onClose, onDetected }) {
   const videoRef = useRef(null)
   const canvasRef = useRef(null)
@@ -34,6 +49,8 @@ export default function PoleScanner({ onClose, onDetected }) {
   const [status, setStatus] = useState('starting')
   const [message, setMessage] = useState('Starting the camera…')
   const [detail, setDetail] = useState('')
+  const [result, setResult] = useState(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -47,6 +64,7 @@ export default function PoleScanner({ onClose, onDetected }) {
       const stream = streamRef.current
       streamRef.current = null
       stream?.getTracks().forEach((track) => track.stop())
+      if (videoRef.current) videoRef.current.srcObject = null
     }
 
     const tick = (time) => {
@@ -70,29 +88,32 @@ export default function PoleScanner({ onClose, onDetected }) {
       if (!context) return
       context.drawImage(video, 0, 0, canvas.width, canvas.height)
       const image = context.getImageData(0, 0, canvas.width, canvas.height)
-      const result = jsQR(image.data, image.width, image.height, {
+      const decoded = jsQR(image.data, image.width, image.height, {
         inversionAttempts: 'attemptBoth',
       })
-      if (!result?.data) return
+      if (!decoded?.data) return
 
-      const code = parsePoleCode(result.data)
-      if (!code) {
+      const parsed = parseQrPayload(decoded.data)
+      if (!parsed.valid) {
         if (time - lastInvalid > 2200) {
           lastInvalid = time
           setStatus('invalid')
-          setDetail(result.data.slice(0, 80))
-          setMessage(
-            'That QR code is not a GlowFix pole code. Try the sticker on the pole, or type the pole number below.',
-          )
+          setDetail(decoded.data.slice(0, 80))
+          setMessage(invalidMessage(parsed))
         }
         return
       }
 
       found = true
-      setStatus('found')
-      setMessage(`Pole ${code} found. Filling in the report…`)
       stopCamera()
-      onDetected(code)
+      setDetail('')
+      setResult(parsed)
+      setStatus('found')
+      setMessage(
+        parsed.poleCode
+          ? `Pole ${parsed.poleCode} found. Tap “Open link” to open it, or “Use this pole” to fill the form.`
+          : 'GlowFix link found. Tap “Open link” to open the website.',
+      )
     }
 
     const start = async () => {
@@ -139,7 +160,36 @@ export default function PoleScanner({ onClose, onDetected }) {
       cancelled = true
       stopCamera()
     }
-  }, [onDetected])
+  }, [attempt, onDetected])
+
+  const scanAgain = () => {
+    setResult(null)
+    setDetail('')
+    setStatus('starting')
+    setMessage('Starting the camera…')
+    setAttempt((value) => value + 1)
+  }
+
+  /* Re-checks the extracted link, then navigates to it. */
+  const openScannedLink = () => {
+    if (!result?.url) return
+    const checked = parseQrPayload(result.url)
+    if (!checked.valid) {
+      setStatus('invalid')
+      setResult(null)
+      setDetail(result.url.slice(0, 80))
+      setMessage(invalidMessage(checked))
+      return
+    }
+    window.location.assign(checked.url)
+  }
+
+  const useDetectedPole = () => {
+    if (!result?.poleCode) return
+    onDetected?.(result.poleCode)
+  }
+
+  const isLink = status === 'found' && Boolean(result?.url)
 
   return (
     <div
@@ -188,10 +238,17 @@ export default function PoleScanner({ onClose, onDetected }) {
             </div>
           )}
 
-          {(status === 'found' || status === 'invalid') && (
+          {status === 'found' && (
             <div className="scanner-overlay">
               <Camera size={22} aria-hidden="true" />
-              <span>{status === 'found' ? message : 'Reading the QR code…'}</span>
+              <span>QR code read</span>
+            </div>
+          )}
+
+          {status === 'invalid' && (
+            <div className="scanner-overlay scanner-overlay--error">
+              <AlertTriangle size={22} aria-hidden="true" />
+              <span>Not a GlowFix QR code — keep scanning</span>
             </div>
           )}
 
@@ -212,12 +269,36 @@ export default function PoleScanner({ onClose, onDetected }) {
         )}
         {status === 'error' && detail && <p className="scanner-detail">{detail}</p>}
 
+        {isLink && (
+          <div className="scanner-result">
+            <span className="scanner-result-label">
+              {result.poleCode ? `Pole ${result.poleCode}` : 'GlowFix website'}
+            </span>
+            <code className="scanner-result-url">{result.url}</code>
+          </div>
+        )}
+
         <p className="scanner-help">
           <Keyboard size={14} aria-hidden="true" /> No camera or permission? Close this and type the
           pole number — manual entry always works.
         </p>
 
         <div className="scanner-actions">
+          {isLink && (
+            <button type="button" className="btn btn-primary" onClick={openScannedLink}>
+              <ExternalLink size={15} /> Open link
+            </button>
+          )}
+          {isLink && result.poleCode && (
+            <button type="button" className="btn btn-outline" onClick={useDetectedPole}>
+              Use this pole
+            </button>
+          )}
+          {isLink && (
+            <button type="button" className="btn btn-ghost" onClick={scanAgain}>
+              Scan again
+            </button>
+          )}
           <button type="button" className="btn btn-outline" onClick={onClose}>
             Cancel
           </button>

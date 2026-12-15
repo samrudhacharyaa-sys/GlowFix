@@ -8,7 +8,7 @@ const bool = (value, fallback) =>
   value === undefined ? fallback : !/^(false|0|no|off)$/i.test(String(value).trim())
 
 /* One CLIENT_ORIGIN value or a comma-separated list, e.g.
-   https://glowfix.com,https://www.glowfix.com */
+   https://glow-fix.vercel.app,https://glowfix.com,https://www.glowfix.com */
 const clientOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
   .split(',')
   .map((value) => value.trim())
@@ -24,7 +24,7 @@ export const config = {
   clientOrigins,
   // Absolute public address used in emails and printed QR codes. CLIENT_ORIGIN is
   // the CORS allowlist, so a list there never leaks into a link.
-  publicAppUrl: (process.env.PUBLIC_APP_URL || clientOrigins[0] || 'https://glowfix.com').replace(
+  publicAppUrl: (process.env.PUBLIC_APP_URL || clientOrigins[0] || 'https://glow-fix.vercel.app').replace(
     /\/+$/,
     '',
   ),

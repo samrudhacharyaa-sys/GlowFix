@@ -167,7 +167,13 @@ export default function AdminPoles() {
             </button>
           </div>
           <div className="card-body" style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
-            <QRCodeBadge url={poleQrPayload(qrPole.code)} size={200} />
+            <QRCodeBadge
+              url={poleQrPayload(qrPole.code)}
+              size={200}
+              onDownload={() => pushToast(`QR code for pole ${qrPole.code} downloaded. Print it and attach it to the pole.`)}
+              onCopy={() => pushToast(`Link for pole ${qrPole.code} copied to the clipboard.`)}
+              onError={(text) => pushToast(text, 'error')}
+            />
             <div>
               <strong>{qrPole.code}</strong>
               <p className="muted" style={{ margin: '4px 0' }}>

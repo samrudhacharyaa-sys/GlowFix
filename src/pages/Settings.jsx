@@ -296,6 +296,7 @@ export default function Settings() {
                   size={200}
                   onDownload={() => pushToast('QR code downloaded. Print it or share it — it stays valid after deployment.')}
                   onCopy={() => pushToast('Website link copied to the clipboard.')}
+                  onError={(text) => pushToast(text, 'error')}
                 />
                 <p className="field-hint qr-url" style={{ marginTop: 10 }}>
                   <Globe size={13} aria-hidden="true" /> {PUBLIC_APP_URL}

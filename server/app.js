@@ -24,17 +24,33 @@ export function createApp() {
     app.set('trust proxy', trustedHops)
   }
 
-  const allowedOrigins = [
-    ...new Set([
-      ...config.clientOrigins,
-      'https://glowfix.com',
-      'https://www.glowfix.com',
-      'http://localhost:5173',
-      'http://127.0.0.1:5173',
-    ]),
-  ]
+  const allowedOrigins = new Set([
+    ...config.clientOrigins,
+    'https://glow-fix.vercel.app',
+    'https://glowfix.com',
+    'https://www.glowfix.com',
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+  ])
+  // Preview deployments of the same Vercel project, e.g.
+  // https://glow-fix-abc123-samrudhacharyaa-sys.vercel.app
+  const previewOrigin = /^https:\/\/glow-fix(?:-[a-z0-9-]+)?\.vercel\.app$/i
 
-  app.use(cors({ origin: allowedOrigins }))
+  app.use(
+    cors({
+      origin(origin, callback) {
+        // No Origin header: curl, server-to-server calls and same-origin requests.
+        if (!origin) return callback(null, true)
+        if (allowedOrigins.has(origin) || previewOrigin.test(origin)) {
+          return callback(null, true)
+        }
+        // Unknown origins get no CORS header, so the browser blocks the reply.
+        return callback(null, false)
+      },
+      methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+    }),
+  )
   app.use(express.json({ limit: '1mb' }))
   app.use(express.urlencoded({ extended: true }))
 

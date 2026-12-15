@@ -2,13 +2,46 @@ const TOKEN_KEY = 'glowfix.token'
 
 /*
  * In production the Vite app is served by Vercel and the Express API by Render
- * (https://api.glowfix.com), so every request needs the absolute API origin.
- * Set VITE_API_URL in the Vercel project; during local development it is left
- * empty and the Vite proxy (and Express) answer the same-origin /api paths.
+ * (https://glowfix-api.onrender.com), so every request needs the absolute API
+ * origin. Set VITE_API_URL in the Vercel project to point at your API; if it is
+ * missing in a production build, the Render service from render.yaml is used so
+ * requests never fall through to the Vercel domain (which answers /api with 404).
+ * During local development it is left empty and the Vite proxy answers /api.
  */
-const API_BASE_URL = String(import.meta.env.VITE_API_URL || '')
-  .trim()
-  .replace(/\/+$/, '')
+const PRODUCTION_API_URL = 'https://glowfix-api.onrender.com'
+
+function isLocalHost(host) {
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '::1' ||
+    host === '0.0.0.0' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    /^10\./.test(host) ||
+    /^192\.168\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+  )
+}
+
+function readApiBase() {
+  const raw = String(import.meta.env.VITE_API_URL || '').trim()
+  let base = ''
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      const host = new URL(raw).hostname.toLowerCase()
+      // A localhost value left in a production build is ignored on purpose.
+      if (!(import.meta.env.PROD && isLocalHost(host))) base = raw
+    } catch {
+      base = ''
+    }
+  }
+  if (!base && import.meta.env.PROD) base = PRODUCTION_API_URL
+  // Accept both https://host and https://host/api (with or without a slash).
+  return base.replace(/\/+$/, '').replace(/\/api$/i, '')
+}
+
+const API_BASE_URL = readApiBase()
 
 export const apiBaseUrl = API_BASE_URL
 
